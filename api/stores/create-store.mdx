@@ -1,0 +1,150 @@
+---
+title: "POST /api/v1/stores — Create a new Ocha store"
+description: "Register a new Ocha store location with name, email, address, GeoJSON coordinates, and optional opening hours. Requires an admin JWT bearer token."
+---
+
+The Create Store endpoint registers a new physical store in the Ocha platform. The store name and email address must each be unique across all existing stores — the API returns `409 Conflict` if either is already in use. A URL-friendly `slug` is automatically derived from the name and does not need to be supplied in the request body.
+
+<Warning>
+  This endpoint requires administrator privileges. Include a valid admin JWT in the `Authorization` header as a Bearer token.
+</Warning>
+
+## Endpoint
+
+```
+POST /api/v1/stores
+```
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  Store display name. Must be between 3 and 50 characters and unique across all stores.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Contact email address for the store. Must be a valid email format and unique across all stores. Stored in lowercase.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Store phone number. Optional. Must be a valid mobile phone number in any international format (validated by `validator.isMobilePhone`).
+</ParamField>
+
+<ParamField body="address" type="object" required>
+  Physical address of the store. All four sub-fields are required.
+
+  <Expandable title="address fields">
+    <ParamField body="line1" type="string" required>Street address (e.g. `"Avenue de la Gare 1"`).</ParamField>
+    <ParamField body="city" type="string" required>City name.</ParamField>
+    <ParamField body="zipcode" type="string" required>ZIP or postal code.</ParamField>
+    <ParamField body="country" type="string" required>Country name.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="location" type="object" required>
+  GeoJSON Point representing the store's geographic position.
+
+  <Expandable title="location fields">
+    <ParamField body="type" type="string" required>
+      Must be exactly `"Point"`.
+    </ParamField>
+    <ParamField body="coordinates" type="array" required>
+      Two-element array `[longitude, latitude]`. Longitude must be in the range -180 to 180; latitude in -90 to 90.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="opening_hours" type="array">
+  Weekly schedule. Must be an array of exactly **7 elements**, one per day starting with **Sunday** (index 0) through **Saturday** (index 6). Each element is either:
+  - `[]` — the store is closed that day
+  - `["HH:MM", "HH:MM"]` — opening time then closing time in 24-hour format
+
+  When omitted, the default schedule sets Sunday as closed and Monday–Saturday to `09:00`–`17:00`.
+</ParamField>
+
+## Response — 201 Created
+
+<ResponseField name="message" type="string">
+  Confirmation message (`"Store created"`).
+</ResponseField>
+
+<ResponseField name="store" type="object">
+  The newly created store record, including the auto-generated `slug`, `is_active` flag, and timestamps.
+</ResponseField>
+
+## Error Codes
+
+| Status | Description |
+|--------|-------------|
+| `400`  | One or more required fields (`name`, `email`, `address`, `location`) are missing. |
+| `401`  | No valid JWT was provided in the `Authorization` header. |
+| `403`  | The authenticated user does not have admin privileges. |
+| `409`  | A store with the same `name` or `email` already exists. |
+| `422`  | A field value failed validation (e.g. invalid email format, bad coordinates, malformed `opening_hours`). |
+| `500`  | Unexpected server error. |
+
+## Example
+
+```bash
+curl -X POST https://api.ocha.ch/api/v1/stores \
+  -H "Authorization: Bearer <ADMIN_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Ocha Neuchâtel",
+    "email": "neuchatel@ocha.ch",
+    "phone": "+41321234567",
+    "address": {
+      "line1": "Avenue de la Gare 1",
+      "city": "Neuchâtel",
+      "zipcode": "2000",
+      "country": "Suisse"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [6.93, 46.99]
+    },
+    "opening_hours": [
+      [],
+      ["08:00", "18:00"],
+      ["08:00", "18:00"],
+      ["08:00", "18:00"],
+      ["08:00", "20:00"],
+      ["08:00", "20:00"],
+      ["09:00", "17:00"]
+    ]
+  }'
+```
+
+```json
+{
+  "message": "Store created",
+  "store": {
+    "_id": "64f1c2e9a1b2c3d4e5f12345",
+    "name": "Ocha Neuchâtel",
+    "slug": "ocha-neuchatel",
+    "email": "neuchatel@ocha.ch",
+    "phone": "+41321234567",
+    "address": {
+      "line1": "Avenue de la Gare 1",
+      "city": "Neuchâtel",
+      "zipcode": "2000",
+      "country": "Suisse"
+    },
+    "location": {
+      "type": "Point",
+      "coordinates": [6.93, 46.99]
+    },
+    "is_active": true,
+    "opening_hours": [
+      [],
+      ["08:00", "18:00"],
+      ["08:00", "18:00"],
+      ["08:00", "18:00"],
+      ["08:00", "20:00"],
+      ["08:00", "20:00"],
+      ["09:00", "17:00"]
+    ],
+    "created_at": "2024-01-15T10:00:00.000Z",
+    "updated_at": "2024-01-15T10:00:00.000Z"
+  }
+}
+```

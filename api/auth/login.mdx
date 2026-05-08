@@ -1,0 +1,82 @@
+---
+title: "POST /api/v1/auth/login — Authenticate a user"
+description: "Authenticate an existing Ocha user with email and password to receive a signed JWT token for use with protected endpoints."
+---
+
+The login endpoint authenticates an existing user by verifying their email and password against the stored bcrypt hash. When credentials are valid, the API returns a signed JWT token along with the user's basic profile data. The same generic error message is returned for both an unknown email and a wrong password to prevent user enumeration.
+
+<Note>
+  No authentication is required for this endpoint. It is publicly accessible.
+</Note>
+
+**Method:** `POST` &nbsp; **Path:** `/api/v1/auth/login`
+
+## Request body
+
+<ParamField body="email" type="string" required>
+  The registered email address of the user. Matched case-insensitively (normalized to lowercase internally).
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The user's password in plain text. Compared against the bcrypt hash stored at registration.
+</ParamField>
+
+## Response — 200 OK
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation. Value: `"Login successful"`.
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  Signed JWT authentication token. Include this in the `Authorization: Bearer <token>` header for protected endpoints.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  Basic profile data for the authenticated user.
+
+  <Expandable title="user object">
+    <ResponseField name="id" type="string">
+      The unique MongoDB identifier for the user (`_id`).
+    </ResponseField>
+
+    <ResponseField name="email" type="string">
+      The user's email address, normalized to lowercase.
+    </ResponseField>
+
+    <ResponseField name="display_name" type="string">
+      The user's chosen display name.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning | Cause |
+|--------|---------|-------|
+| `400 Bad Request` | Missing required field | `email` or `password` is absent from the request body |
+| `401 Unauthorized` | Invalid credentials | The email is not registered, or the password does not match |
+| `500 Internal Server Error` | Unexpected error | An unhandled server-side error occurred |
+
+## Example
+
+```bash
+curl --request POST \
+  --url https://api.example.com/api/v1/auth/login \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "test@example.com",
+    "password": "Password_123?"
+  }'
+```
+
+```json
+{
+  "message": "Login successful",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "6642f1a2c3d4e5f6a7b8c9d0",
+    "email": "test@example.com",
+    "display_name": "test_user"
+  }
+}
+```

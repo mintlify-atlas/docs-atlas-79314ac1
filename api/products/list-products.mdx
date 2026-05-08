@@ -1,0 +1,155 @@
+---
+title: "GET /api/v1/products — List all products"
+description: "Retrieve a paginated list of products from the Ocha API, with optional filtering by active status and configurable page size."
+---
+
+The list products endpoint returns a paginated collection of all products in the catalogue. You can control which page to fetch and how many results to return per page, and optionally restrict results to active products only. No authentication is required — this endpoint is fully public.
+
+## Endpoint
+
+```
+GET /api/v1/products
+```
+
+<Note>
+  This endpoint is public. No `Authorization` header is required.
+</Note>
+
+## Query parameters
+
+<ParamField query="page" type="number" default="1">
+  The page number to return. Must be a positive integer.
+</ParamField>
+
+<ParamField query="limit" type="number" default="10">
+  The number of products to return per page. Must be a positive integer.
+</ParamField>
+
+<ParamField query="active" type="boolean">
+  When set to `true`, only products where `isActive` is `true` are returned. Omit this parameter to return all products regardless of active status.
+</ParamField>
+
+## Response
+
+**200 OK**
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation message, e.g. `"List of products"`.
+</ResponseField>
+
+<ResponseField name="page" type="number">
+  The current page number as requested.
+</ResponseField>
+
+<ResponseField name="totalPages" type="number">
+  The total number of pages available given the current `limit`.
+</ResponseField>
+
+<ResponseField name="totalProducts" type="number">
+  The total count of products matching the applied filter.
+</ResponseField>
+
+<ResponseField name="products" type="object[]">
+  Array of product objects.
+
+  <Expandable title="product properties">
+    <ResponseField name="slug" type="string">
+      URL-friendly unique identifier derived from the product name.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Display name of the product.
+    </ResponseField>
+    <ResponseField name="category" type="string">
+      Category the product belongs to.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Full description of the product.
+    </ResponseField>
+    <ResponseField name="basePriceCHF" type="number">
+      Base price in Swiss francs (CHF). The final price for a given size equals `basePriceCHF` plus the corresponding `extra_chf` value.
+    </ResponseField>
+    <ResponseField name="isActive" type="boolean">
+      Whether the product is currently active and available.
+    </ResponseField>
+    <ResponseField name="image" type="string">
+      URL of the product image.
+    </ResponseField>
+    <ResponseField name="size" type="string[]">
+      Available sizes. Each element is one of `"S"`, `"M"`, or `"L"`.
+    </ResponseField>
+    <ResponseField name="extra_chf" type="object">
+      Additional price in CHF applied per size on top of `basePriceCHF`.
+
+      <Expandable title="extra_chf properties">
+        <ResponseField name="S" type="number">
+          Price surcharge for size S (default `0`).
+        </ResponseField>
+        <ResponseField name="M" type="number">
+          Price surcharge for size M (default `2`).
+        </ResponseField>
+        <ResponseField name="L" type="number">
+          Price surcharge for size L (default `3`).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 timestamp of when the product was created.
+    </ResponseField>
+    <ResponseField name="updatedAt" type="string">
+      ISO 8601 timestamp of the last update.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning |
+|--------|---------|
+| `500`  | Internal server error — an unexpected error occurred. |
+
+## Examples
+
+**Basic request — first page, default limit:**
+
+```bash
+curl https://api.example.com/api/v1/products
+```
+
+**Filter active products only:**
+
+```bash
+curl "https://api.example.com/api/v1/products?active=true"
+```
+
+**Custom pagination — page 2 with 5 results per page:**
+
+```bash
+curl "https://api.example.com/api/v1/products?page=2&limit=5"
+```
+
+**Example response:**
+
+```json
+{
+  "message": "List of products",
+  "page": 1,
+  "totalPages": 4,
+  "totalProducts": 38,
+  "products": [
+    {
+      "_id": "64f1c2e9a1b2c3d4e5f12345",
+      "slug": "matcha-latte",
+      "name": "Matcha Latte",
+      "category": "Hot drinks",
+      "description": "Delicious matcha latte with a hint of sweetness.",
+      "basePriceCHF": 5.00,
+      "isActive": true,
+      "image": "https://res.cloudinary.com/example/image/upload/products/matcha-latte.jpg",
+      "size": ["S", "M", "L"],
+      "extra_chf": { "S": 0, "M": 2, "L": 3 },
+      "createdAt": "2024-01-15T10:30:00.000Z",
+      "updatedAt": "2024-03-22T14:05:00.000Z"
+    }
+  ]
+}
+```

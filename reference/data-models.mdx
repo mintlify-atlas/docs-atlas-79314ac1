@@ -1,0 +1,379 @@
+---
+title: 'Ocha API Data Models and Mongoose Schemas'
+description: 'Complete field reference for User, Product, Store, Order, and OrderItem Mongoose models used in the Ocha REST API.'
+---
+
+The Ocha API stores its data in MongoDB through five Mongoose models: `User`, `Product`, `Store`, `Order`, and `OrderItem`. Each model defines the shape of its documents, enforces validation rules, and controls which fields are exposed in API responses. The sections below document every field for each model as defined in the source schemas.
+
+---
+
+## User
+
+A `User` represents a registered account. Passwords are hashed with bcrypt before storage and are excluded from all query results via `select: false`.
+
+<ResponseField name="_id" type="ObjectId" required>
+  MongoDB-generated unique identifier for the user document.
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  The user's email address. Stored in lowercase. Must be unique across all accounts.
+</ResponseField>
+
+<ResponseField name="display_name" type="string" required>
+  The user's chosen display name. Must be unique across all accounts.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Optional phone number. Not validated against a format at the schema level.
+</ResponseField>
+
+<ResponseField name="role" type="string" required default="user">
+  Access level for the account. Accepted values: `user`, `admin`. Determines which protected endpoints the account can reach.
+</ResponseField>
+
+<ResponseField name="password" type="string" required>
+  Bcrypt-hashed password. This field is excluded from all query results (`select: false`) and is never returned by the API.
+</ResponseField>
+
+<ResponseField name="created_at" type="date" required default="Date.now">
+  Timestamp set automatically when the account is created.
+</ResponseField>
+
+```json Example User document
+{
+  "_id": "664a1f2e3c4b5a6d7e8f9012",
+  "email": "user@example.com",
+  "display_name": "matcha_lover",
+  "phone": "+41791234567",
+  "role": "user",
+  "created_at": "2024-05-20T10:30:00.000Z"
+}
+```
+
+<Note>
+  The `password` field is never included in API responses. Do not attempt to read it from returned JSON.
+</Note>
+
+---
+
+## Product
+
+A `Product` represents a menu item available in Ocha stores. Products have size variants with per-size price surcharges. Mongoose `timestamps` adds `createdAt` and `updatedAt` automatically.
+
+<ResponseField name="_id" type="ObjectId" required>
+  MongoDB-generated unique identifier.
+</ResponseField>
+
+<ResponseField name="slug" type="string" required>
+  URL-safe unique identifier derived from the product name. Generated automatically.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Human-readable product name. Must be unique.
+</ResponseField>
+
+<ResponseField name="category" type="string" required>
+  Product category (e.g., `"matcha latte"`, `"cold brew"`).
+</ResponseField>
+
+<ResponseField name="description" type="string" required>
+  Full text description of the product.
+</ResponseField>
+
+<ResponseField name="basePriceCHF" type="number" required>
+  Base price in Swiss francs. Minimum value: `0`. The final price for a given size is `basePriceCHF + extra_chf[size]`.
+</ResponseField>
+
+<ResponseField name="isActive" type="boolean" default="true">
+  Controls visibility. When `false`, the product is excluded from the active products listing (`GET /products?active=true`).
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  Cloudinary URL pointing to the product image.
+</ResponseField>
+
+<ResponseField name="size" type="string[]" default='["S", "M", "L"]'>
+  Array of available sizes for this product. Each value must be one of `S`, `M`, or `L`.
+</ResponseField>
+
+<ResponseField name="extra_chf" type="object" default='{"S": 0, "M": 2, "L": 3}'>
+  Per-size price surcharge in CHF added on top of `basePriceCHF`.
+
+  <Expandable title="properties">
+    <ResponseField name="S" type="number" default="0">
+      Extra charge in CHF for size S.
+    </ResponseField>
+    <ResponseField name="M" type="number" default="2">
+      Extra charge in CHF for size M.
+    </ResponseField>
+    <ResponseField name="L" type="number" default="3">
+      Extra charge in CHF for size L.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="createdAt" type="date">
+  Automatically managed by Mongoose `timestamps`.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="date">
+  Automatically managed by Mongoose `timestamps`. Updated on every save.
+</ResponseField>
+
+```json Example Product document
+{
+  "_id": "664b2a3f4d5c6e7f8a9b0123",
+  "slug": "ceremonial-matcha-latte",
+  "name": "Ceremonial Matcha Latte",
+  "category": "matcha latte",
+  "description": "Premium ceremonial grade matcha with steamed oat milk.",
+  "basePriceCHF": 6.5,
+  "isActive": true,
+  "image": "https://res.cloudinary.com/demo/image/upload/v1/matcha-latte.jpg",
+  "size": ["S", "M", "L"],
+  "extra_chf": { "S": 0, "M": 2, "L": 3 },
+  "createdAt": "2024-05-20T08:00:00.000Z",
+  "updatedAt": "2024-05-21T14:22:00.000Z"
+}
+```
+
+<Tip>
+  Use `GET /api/v1/products?active=true` to retrieve only products where `isActive` is `true`.
+</Tip>
+
+---
+
+## Store
+
+A `Store` represents a physical Ocha matcha shop location. Coordinates are stored as a GeoJSON `Point` to enable geospatial queries via the `$near` operator. The `slug` is generated automatically from `name` using `slugify`.
+
+<ResponseField name="_id" type="ObjectId" required>
+  MongoDB-generated unique identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Store display name. Must be unique and between 3 and 50 characters long.
+</ResponseField>
+
+<ResponseField name="slug" type="string" required>
+  URL-safe unique identifier generated from `name`. Lowercased and auto-updated when `name` changes.
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  Contact email for the store. Must be unique and pass email format validation.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Optional contact phone number. Validated as a valid mobile phone number if provided.
+</ResponseField>
+
+<ResponseField name="address" type="object" required>
+  Physical mailing address of the store.
+
+  <Expandable title="properties">
+    <ResponseField name="line1" type="string" required>
+      Street address line (e.g., `"Rue de Lausanne 12"`).
+    </ResponseField>
+    <ResponseField name="city" type="string" required>
+      City name (e.g., `"Lausanne"`).
+    </ResponseField>
+    <ResponseField name="zipcode" type="string" required>
+      Postal code (e.g., `"1003"`).
+    </ResponseField>
+    <ResponseField name="country" type="string" required>
+      Country name (e.g., `"Switzerland"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="location" type="object" required>
+  GeoJSON Point used for geospatial proximity queries.
+
+  <Expandable title="properties">
+    <ResponseField name="type" type="string" required default='"Point"'>
+      Always `"Point"`. This value is fixed.
+    </ResponseField>
+    <ResponseField name="coordinates" type="number[]" required>
+      An array of exactly two numbers: `[longitude, latitude]`. Longitude must be between -180 and 180; latitude between -90 and 90.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="is_active" type="boolean" default="true">
+  Whether the store is currently active. Inactive stores are excluded from nearby-store queries.
+</ResponseField>
+
+<ResponseField name="opening_hours" type="array">
+  Array of exactly 7 entries, one per day of the week starting from Sunday (index 0). Each entry is either an empty array `[]` (store closed that day) or a two-element array `["HH:MM", "HH:MM"]` representing opening and closing times in 24-hour format.
+
+  Default: Sunday closed, Monday–Saturday `["09:00", "17:00"]`.
+</ResponseField>
+
+<ResponseField name="created_at" type="date" default="Date.now">
+  Timestamp set when the store document is first created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="date" default="Date.now">
+  Timestamp updated automatically on every save via a `pre('save')` hook.
+</ResponseField>
+
+```json Example Store document
+{
+  "_id": "664c3b4e5f6d7a8b9c0d1234",
+  "name": "Ocha Lausanne",
+  "slug": "ocha-lausanne",
+  "email": "lausanne@ocha.ch",
+  "phone": "+41213456789",
+  "address": {
+    "line1": "Rue de Lausanne 12",
+    "city": "Lausanne",
+    "zipcode": "1003",
+    "country": "Switzerland"
+  },
+  "location": {
+    "type": "Point",
+    "coordinates": [6.6323, 46.5197]
+  },
+  "is_active": true,
+  "opening_hours": [
+    [],
+    ["09:00", "17:00"],
+    ["09:00", "17:00"],
+    ["09:00", "17:00"],
+    ["09:00", "17:00"],
+    ["09:00", "17:00"],
+    ["09:00", "17:00"]
+  ],
+  "created_at": "2024-05-20T08:00:00.000Z",
+  "updated_at": "2024-05-21T10:00:00.000Z"
+}
+```
+
+<Note>
+  `coordinates` follows the GeoJSON convention of `[longitude, latitude]` — longitude first, latitude second.
+</Note>
+
+---
+
+## Order
+
+An `Order` groups items purchased by a user at a specific store for a scheduled pickup. Mongoose `timestamps` adds `createdAt` and `updatedAt` automatically.
+
+<ResponseField name="_id" type="ObjectId" required>
+  MongoDB-generated unique identifier.
+</ResponseField>
+
+<ResponseField name="user_id" type="ObjectId" required>
+  Reference to the `User` who placed the order.
+</ResponseField>
+
+<ResponseField name="store_id" type="ObjectId" required>
+  Reference to the `Store` where the order will be picked up.
+</ResponseField>
+
+<ResponseField name="status" type="string" default='"en préparation"'>
+  Current lifecycle state of the order. Accepted values:
+
+  - `"en préparation"` — order received, being prepared
+  - `"prête"` — order ready for pickup
+  - `"récupérée"` — order collected by the customer
+</ResponseField>
+
+<ResponseField name="pickup" type="date" required>
+  Scheduled date and time for the customer to collect the order.
+</ResponseField>
+
+<ResponseField name="total_price_chf" type="number" required>
+  Total cost of the order in Swiss francs. Minimum value: `0`.
+</ResponseField>
+
+<ResponseField name="createdAt" type="date">
+  Automatically managed by Mongoose `timestamps`.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="date">
+  Automatically managed by Mongoose `timestamps`.
+</ResponseField>
+
+```json Example Order document
+{
+  "_id": "664d4c5f6a7b8c9d0e1e2345",
+  "user_id": "664a1f2e3c4b5a6d7e8f9012",
+  "store_id": "664c3b4e5f6d7a8b9c0d1234",
+  "status": "en préparation",
+  "pickup": "2024-05-22T12:00:00.000Z",
+  "total_price_chf": 17,
+  "createdAt": "2024-05-22T09:00:00.000Z",
+  "updatedAt": "2024-05-22T09:00:00.000Z"
+}
+```
+
+---
+
+## OrderItem
+
+An `OrderItem` represents a single product line within an `Order`. Prices are snapshotted from the `Product` at creation time via a `pre('validate')` hook, so they remain accurate even if the product price changes later.
+
+<ResponseField name="_id" type="ObjectId" required>
+  MongoDB-generated unique identifier.
+</ResponseField>
+
+<ResponseField name="order_id" type="ObjectId" required>
+  Reference to the parent `Order`.
+</ResponseField>
+
+<ResponseField name="product_id" type="ObjectId" required>
+  Reference to the `Product` being ordered.
+</ResponseField>
+
+<ResponseField name="product_name" type="string" required>
+  Snapshot of the product's `name` at the time the item was created. Preserved even if the product is later renamed.
+</ResponseField>
+
+<ResponseField name="size" type="string" required>
+  Selected size for this line item. Must be one of `S`, `M`, or `L`.
+</ResponseField>
+
+<ResponseField name="quantity" type="number" default="1">
+  Number of units ordered. Minimum: `1`, maximum: `100`.
+</ResponseField>
+
+<ResponseField name="base_price_chf" type="number" required>
+  Snapshot of the product's `basePriceCHF` at order creation time.
+</ResponseField>
+
+<ResponseField name="extra_chf" type="number" default="0">
+  Snapshot of the size surcharge (`extra_chf[size]`) from the product at order creation time.
+</ResponseField>
+
+<ResponseField name="final_price_chf" type="number" required>
+  Total unit price: `base_price_chf + extra_chf`. Computed automatically before validation.
+</ResponseField>
+
+<ResponseField name="createdAt" type="date">
+  Automatically managed by Mongoose `timestamps`.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="date">
+  Automatically managed by Mongoose `timestamps`.
+</ResponseField>
+
+```json Example OrderItem document
+{
+  "_id": "664e5d6a7b8c9d0e1f2f3456",
+  "order_id": "664d4c5f6a7b8c9d0e1e2345",
+  "product_id": "664b2a3f4d5c6e7f8a9b0123",
+  "product_name": "Ceremonial Matcha Latte",
+  "size": "M",
+  "quantity": 2,
+  "base_price_chf": 6.5,
+  "extra_chf": 2,
+  "final_price_chf": 8.5,
+  "createdAt": "2024-05-22T09:00:00.000Z",
+  "updatedAt": "2024-05-22T09:00:00.000Z"
+}
+```
+
+<Note>
+  `base_price_chf`, `extra_chf`, and `final_price_chf` are computed and stored at creation time. They are not recalculated if the underlying product changes after the order is placed.
+</Note>

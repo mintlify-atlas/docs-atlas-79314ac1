@@ -1,0 +1,55 @@
+---
+title: "DELETE /api/v1/orders/:id — Delete an order"
+description: "Permanently delete an order and all its associated items by ID. Requires user authentication. Returns 204 No Content on success with an empty body."
+---
+
+The Delete Order endpoint permanently removes an order document and all of its associated `OrderItem` records in a single atomic operation. Because the response carries no body, the success condition is indicated solely by the `204 No Content` status code. This action cannot be undone.
+
+<Note>
+  This endpoint requires a valid user JWT passed in the `Authorization` header.
+</Note>
+
+## HTTP method and path
+
+```
+DELETE /api/v1/orders/:id
+```
+
+## Request parameters
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for the authenticated user. Format: `Bearer <token>`.
+</ParamField>
+
+### Path
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the order to delete.
+</ParamField>
+
+## Response
+
+### 204 No Content
+
+The order and all related order items were successfully deleted. The response body is empty.
+
+## Error codes
+
+| Status | Meaning                                            |
+| ------ | -------------------------------------------------- |
+| `400`  | The provided `id` is not a valid MongoDB ObjectId. |
+| `401`  | Missing or invalid JWT token.                      |
+| `404`  | No order exists with the given `id`.               |
+| `500`  | Unexpected server error.                           |
+
+## Example
+
+```bash
+curl --request DELETE \
+  --url https://api.example.com/api/v1/orders/64f1c2e9a1b2c3d4e5f99999 \
+  --header 'Authorization: Bearer <user_token>'
+```
+
+A successful response returns HTTP `204` with no body.

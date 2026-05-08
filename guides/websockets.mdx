@@ -1,0 +1,127 @@
+---
+title: 'Real-Time Updates with WebSockets in Ocha API'
+description: 'Connect to the Ocha API WebSocket server to receive real-time broadcast events such as new product creation without polling the REST API.'
+keywords: ['websocket', 'real-time', 'broadcast', 'new_product', 'ws']
+---
+
+The Ocha API includes a WebSocket server that runs on the same port as the HTTP API. This lets clients receive real-time push events — for example, when an administrator creates a new product — without polling REST endpoints. The WebSocket server is built with the [`ws`](https://github.com/websockets/ws) library and is attached directly to the Node.js HTTP server.
+
+## Server details
+
+The WebSocket server shares the HTTP server's port. The port is read from the `PORT` environment variable (default `5001` as documented in the environment reference).
+
+| Detail           | Value                                   |
+| ---------------- | --------------------------------------- |
+| Protocol         | `ws://` (upgrade from HTTP)             |
+| Default port     | `5001`                                  |
+| Environment var  | `PORT`                                  |
+| Connection URL   | `ws://localhost:5001`                   |
+
+<Note>
+  Because the WebSocket server shares a port with the HTTP API, no additional firewall rules or port mappings are required beyond what is already open for the REST API.
+</Note>
+
+## Connection handshake
+
+When a client successfully connects, the server immediately sends a welcome message:
+
+```json
+{ "message": "Connecté au WebSocket" }
+```
+
+All messages from the server are JSON strings. Parse them with `JSON.parse()` after receiving.
+
+## Broadcast events
+
+The server can push events to all connected clients. Currently one event type is defined:
+
+### `new_product`
+
+Broadcast whenever an administrator creates a new product via `POST /api/v1/products`. The payload contains the full product document as persisted to the database.
+
+```json
+{
+  "type": "new_product",
+  "product": {
+    "_id": "64f1c2e9a1b2c3d4e5f12345",
+    "slug": "matcha-latte",
+    "name": "Matcha Latte",
+    "category": "drinks",
+    "description": "Delicious matcha latte with a hint of sweetness.",
+    "basePriceCHF": 5.00,
+    "isActive": true,
+    "image": "https://res.cloudinary.com/example/image/upload/products/matcha-latte.webp"
+  }
+}
+```
+
+## JavaScript client example
+
+The example below connects to the WebSocket server and logs all incoming events to the console. In a browser or Node.js environment, use the built-in `WebSocket` global (or the `ws` package for Node.js).
+
+```javascript
+const socket = new WebSocket("ws://localhost:5001");
+
+socket.addEventListener("open", () => {
+  console.log("WebSocket connection established");
+});
+
+socket.addEventListener("message", (event) => {
+  const data = JSON.parse(event.data);
+
+  // Welcome message on connect
+  if (data.message) {
+    console.log("Server:", data.message);
+    return;
+  }
+
+  // Handle broadcast events
+  switch (data.type) {
+    case "new_product":
+      console.log("New product added:", data.product.name);
+      break;
+    default:
+      console.log("Unknown event:", data);
+  }
+});
+
+socket.addEventListener("close", () => {
+  console.log("WebSocket connection closed");
+});
+
+socket.addEventListener("error", (err) => {
+  console.error("WebSocket error:", err);
+});
+```
+
+<Steps>
+  <Step title="Open a WebSocket connection">
+    Create a `WebSocket` instance pointing to `ws://localhost:5001` (replace the host and port with your server's address in production).
+  </Step>
+  <Step title="Receive the welcome message">
+    The server sends `{ "message": "Connecté au WebSocket" }` immediately after the connection is accepted.
+  </Step>
+  <Step title="Listen for broadcast events">
+    Parse incoming messages as JSON and branch on the `type` field to handle each event kind.
+  </Step>
+  <Step title="Handle connection lifecycle">
+    Implement `close` and `error` listeners to detect disconnections and implement reconnect logic as needed.
+  </Step>
+</Steps>
+
+## Testing with Postman
+
+<Tip>
+  Postman supports WebSocket connections natively. Open **File → New → WebSocket**, enter `ws://localhost:5001` as the URL, and click **Connect**. You will see the welcome message appear in the message log immediately. Trigger a `new_product` event by creating a product through the REST API (requires an admin token) and observe the broadcast appear in Postman in real time.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Create a product" icon="plus" href="/api/products/create-product">
+    Trigger a `new_product` WebSocket broadcast by creating a product as an admin.
+  </Card>
+  <Card title="Roles and permissions" icon="shield" href="/guides/roles-permissions">
+    Learn which endpoints require admin access, including product creation.
+  </Card>
+</CardGroup>

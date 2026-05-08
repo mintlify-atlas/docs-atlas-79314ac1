@@ -1,0 +1,139 @@
+---
+title: "GET /api/v1/products/:id — Get a product by ID"
+description: "Fetch a single Ocha API product by its MongoDB ObjectId. Returns full product details or a 404 if the product does not exist."
+---
+
+The get product endpoint retrieves a single product by its unique MongoDB identifier. This endpoint is public and requires no authentication. If the supplied `id` is not a valid MongoDB ObjectId format, the API returns a `400` error immediately without querying the database.
+
+## Endpoint
+
+```
+GET /api/v1/products/:id
+```
+
+<Note>
+  This endpoint is public. No `Authorization` header is required.
+</Note>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The MongoDB ObjectId of the product to retrieve (e.g. `64f1c2e9a1b2c3d4e5f12345`). Must be a valid 24-character hexadecimal string.
+</ParamField>
+
+## Response
+
+**200 OK**
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation, e.g. `"Product found"`.
+</ResponseField>
+
+<ResponseField name="product" type="object">
+  The requested product.
+
+  <Expandable title="product properties">
+    <ResponseField name="_id" type="string">
+      MongoDB ObjectId of the product.
+    </ResponseField>
+    <ResponseField name="slug" type="string">
+      URL-friendly unique identifier derived from the product name.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Display name of the product.
+    </ResponseField>
+    <ResponseField name="category" type="string">
+      Category the product belongs to.
+    </ResponseField>
+    <ResponseField name="description" type="string">
+      Full description of the product.
+    </ResponseField>
+    <ResponseField name="basePriceCHF" type="number">
+      Base price in Swiss francs (CHF). The final price for a given size equals `basePriceCHF` plus the corresponding `extra_chf` value.
+    </ResponseField>
+    <ResponseField name="isActive" type="boolean">
+      Whether the product is currently active and available.
+    </ResponseField>
+    <ResponseField name="image" type="string">
+      URL of the product image.
+    </ResponseField>
+    <ResponseField name="size" type="string[]">
+      Available sizes. Each element is one of `"S"`, `"M"`, or `"L"`.
+    </ResponseField>
+    <ResponseField name="extra_chf" type="object">
+      Additional price in CHF applied per size on top of `basePriceCHF`.
+
+      <Expandable title="extra_chf properties">
+        <ResponseField name="S" type="number">
+          Price surcharge for size S (default `0`).
+        </ResponseField>
+        <ResponseField name="M" type="number">
+          Price surcharge for size M (default `2`).
+        </ResponseField>
+        <ResponseField name="L" type="number">
+          Price surcharge for size L (default `3`).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 timestamp of when the product was created.
+    </ResponseField>
+    <ResponseField name="updatedAt" type="string">
+      ISO 8601 timestamp of the last update.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning |
+|--------|---------|
+| `400`  | Invalid ID format — the supplied `id` is not a valid MongoDB ObjectId. |
+| `404`  | Product not found — no product exists with the given `id`. |
+| `500`  | Internal server error — an unexpected error occurred. |
+
+## Example
+
+**Request:**
+
+```bash
+curl https://api.example.com/api/v1/products/64f1c2e9a1b2c3d4e5f12345
+```
+
+**200 response:**
+
+```json
+{
+  "message": "Product found",
+  "product": {
+    "_id": "64f1c2e9a1b2c3d4e5f12345",
+    "slug": "matcha-latte",
+    "name": "Matcha Latte",
+    "category": "Hot drinks",
+    "description": "Delicious matcha latte with a hint of sweetness.",
+    "basePriceCHF": 5.00,
+    "isActive": true,
+    "image": "https://res.cloudinary.com/example/image/upload/products/matcha-latte.jpg",
+    "size": ["S", "M", "L"],
+    "extra_chf": { "S": 0, "M": 2, "L": 3 },
+    "createdAt": "2024-01-15T10:30:00.000Z",
+    "updatedAt": "2024-03-22T14:05:00.000Z"
+  }
+}
+```
+
+**400 response (invalid ID):**
+
+```json
+{
+  "message": "Invalid ID format"
+}
+```
+
+**404 response:**
+
+```json
+{
+  "message": "Product not found"
+}
+```

@@ -1,0 +1,99 @@
+---
+title: "PUT /api/v1/products/:id/image — Upload a product image"
+description: "Upload or replace a product image by sending a URL or base64 string. The image is stored on Cloudinary and the product's image field is updated automatically."
+---
+
+The upload image endpoint replaces a product's image. You provide the image as a base64 data URI or a publicly accessible URL in the JSON request body. The value is passed to Cloudinary, which stores it in the `products/` folder using the product's `slug` as the public ID — so re-uploading always overwrites the previous image. Cloudinary automatically resizes the image to 500×500 pixels, crops to fill, and selects the optimal format and quality. The resulting Cloudinary URL is then persisted to `product.image`. Only administrators may call this endpoint.
+
+## Endpoint
+
+```
+PUT /api/v1/products/:id/image
+```
+
+<Warning>
+  This endpoint requires an admin JWT. Requests without a valid token or without admin privileges are rejected with `401` or `403` respectively.
+</Warning>
+
+## Request headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication, e.g. `Bearer <JWT>`.
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`.
+</ParamField>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The MongoDB ObjectId of the product whose image should be updated (e.g. `64f1c2e9a1b2c3d4e5f12345`).
+</ParamField>
+
+## Request body
+
+<ParamField body="image" type="string" required>
+  The image source to upload. Accepted values:
+  - A publicly accessible image URL (e.g. `"https://example.com/image.jpg"`)
+  - A base64-encoded data URI (e.g. `"data:image/jpeg;base64,/9j/4AAQSk..."`)
+</ParamField>
+
+## Cloudinary processing
+
+Once received, the image is uploaded to Cloudinary with the following transformations applied automatically:
+
+- **Crop:** `fill` at 500×500 px with auto gravity
+- **Format:** auto-selected for best browser compatibility
+- **Quality:** auto-optimised by Cloudinary
+
+The `secure_url` returned by Cloudinary is saved to `product.image`.
+
+## Response
+
+**200 OK**
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation, e.g. `"Image uploaded successfully"`.
+</ResponseField>
+
+<ResponseField name="imageUrl" type="string">
+  The Cloudinary `secure_url` of the uploaded image now stored on the product.
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning |
+|--------|---------|
+| `400`  | Invalid ID format, or the `image` field was missing from the request body. |
+| `401`  | Unauthorized — no token or an invalid token was supplied. |
+| `403`  | Forbidden — the authenticated user does not have admin privileges. |
+| `404`  | Product not found — no product exists with the given `id`. |
+| `500`  | Internal server error — an unexpected error occurred, including Cloudinary upload failures. |
+
+## Example
+
+```bash
+curl https://api.example.com/api/v1/products/64f1c2e9a1b2c3d4e5f12345/image \
+  --request PUT \
+  --header "Authorization: Bearer <ADMIN_JWT>" \
+  --header "Content-Type: application/json" \
+  --data '{"image": "https://example.com/matcha-latte.jpg"}'
+```
+
+**200 response:**
+
+```json
+{
+  "message": "Image uploaded successfully",
+  "imageUrl": "https://res.cloudinary.com/example/image/upload/f_auto,q_auto/v1/products/matcha-latte.jpg"
+}
+```
+
+**400 response (missing image field):**
+
+```json
+{
+  "message": "Image is required"
+}
+```

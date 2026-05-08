@@ -1,0 +1,105 @@
+---
+title: 'Uploading Product Images to Cloudinary via Ocha API'
+description: 'Upload or replace a product image using the PUT /api/v1/products/:id/image endpoint. Images are stored in Cloudinary and the URL is saved to the product.'
+---
+
+The Ocha API provides a dedicated endpoint for uploading or replacing a product's image. You send the image as a base64-encoded string or a public URL in a JSON request body. The value is passed directly to Cloudinary, which resizes and optimises it, and the resulting secure URL is saved to the product's `image` field. Only administrators can use this endpoint.
+
+## Endpoint
+
+```
+PUT /api/v1/products/:id/image
+```
+
+| Detail           | Value                                |
+| ---------------- | ------------------------------------ |
+| Method           | `PUT`                                |
+| Authentication   | Required — Bearer JWT (admin role)   |
+| Content-Type     | `application/json`                   |
+| Body field name  | `image`                              |
+
+## How it works
+
+<Steps>
+  <Step title="Authenticate as an admin">
+    Obtain a JWT token by logging in with an admin account via `POST /api/v1/auth/login`. Include the token as a Bearer token in the `Authorization` header of the upload request.
+  </Step>
+  <Step title="Prepare your image source">
+    The `image` field accepts any value that Cloudinary's uploader accepts — a base64 data URI (e.g. `data:image/jpeg;base64,...`) or a publicly accessible image URL. Common formats such as JPEG and PNG are accepted. Cloudinary will resize it to 500×500 with `fill` cropping and auto gravity.
+  </Step>
+  <Step title="Send the JSON request">
+    Send a `PUT` request with `Content-Type: application/json` and a body containing the `image` field.
+  </Step>
+  <Step title="Verify the response">
+    A `200 OK` response includes the Cloudinary-hosted URL in `imageUrl`. The product's `image` field is also updated in the database.
+  </Step>
+</Steps>
+
+## curl example
+
+```bash
+curl -X PUT "https://api.example.com/api/v1/products/64f1c2e9a1b2c3d4e5f12345/image" \
+  -H "Authorization: Bearer ADMIN_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"image": "https://example.com/path/to/matcha-latte.jpg"}'
+```
+
+### Success response
+
+```json
+{
+  "message": "Image uploaded successfully",
+  "imageUrl": "https://res.cloudinary.com/your-cloud/image/upload/f_auto,q_auto/products/matcha-latte.webp"
+}
+```
+
+## Cloudinary processing
+
+When an image is uploaded, Cloudinary applies the following transformations before storing it:
+
+| Setting       | Value           |
+| ------------- | --------------- |
+| Width         | 500 px          |
+| Height        | 500 px          |
+| Crop mode     | `fill`          |
+| Gravity       | `auto`          |
+| Format        | `auto` (served as WebP where supported) |
+| Quality       | `auto`          |
+| Folder        | `products/`     |
+| Public ID     | Product's `slug` |
+| Overwrite     | `true`          |
+
+<Note>
+  Uploading a new image for a product that already has one will overwrite the existing Cloudinary asset because the public ID is derived from the product's `slug` and `overwrite` is set to `true`.
+</Note>
+
+## Error responses
+
+| Status | Meaning                                                              |
+| ------ | -------------------------------------------------------------------- |
+| `400`  | The `image` field is missing from the request body, or the ID format is invalid |
+| `401`  | No token provided, the token is invalid, or it has expired           |
+| `403`  | The authenticated user does not have the `admin` role                |
+| `404`  | No product exists with the given `:id`                               |
+| `500`  | An unexpected server or Cloudinary error occurred                    |
+
+<Warning>
+  A `401` response means the request was not authenticated at all — either the `Authorization` header is absent or the token is malformed or expired. A `403` response means the token is valid but belongs to a non-admin user.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Create a product" icon="plus" href="/api/products/create-product">
+    Create a product before uploading its image.
+  </Card>
+  <Card title="Upload image API reference" icon="image" href="/api/products/upload-image">
+    Full API reference for the image upload endpoint.
+  </Card>
+  <Card title="Roles and permissions" icon="shield" href="/guides/roles-permissions">
+    Learn about admin-only endpoints and how authentication works.
+  </Card>
+  <Card title="Environment variables" icon="gear" href="/reference/environment">
+    Configure `CLOUDINARY_URL` and other required environment variables.
+  </Card>
+</CardGroup>

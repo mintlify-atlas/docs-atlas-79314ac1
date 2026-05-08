@@ -1,0 +1,84 @@
+---
+title: "GET /api/v1/order-stats — Per-user order statistics"
+description: "Retrieve per-user order statistics as an admin. Returns total order counts and total CHF spent per user, computed via a MongoDB aggregation pipeline."
+---
+
+The Get Order Statistics endpoint aggregates all orders in the database and groups the results by user, returning the total number of orders placed and the total amount spent in Swiss francs for each user. The data is computed server-side using a MongoDB aggregation pipeline that groups, looks up the associated user document, and projects a clean summary object.
+
+<Warning>
+  This endpoint requires admin privileges. Requests authenticated with a regular user JWT will receive a `403 Forbidden` response.
+</Warning>
+
+## HTTP method and path
+
+```
+GET /api/v1/order-stats
+```
+
+## Request parameters
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for an admin user. Format: `Bearer <admin_token>`.
+</ParamField>
+
+This endpoint accepts no query or path parameters.
+
+## Response fields
+
+### 200 OK
+
+<ResponseField name="stats" type="object[]">
+  Array of per-user aggregation results. One entry per user who has placed at least one order.
+
+  <Expandable title="stats entry properties">
+    <ResponseField name="stats[].userId" type="string">
+      MongoDB ObjectId of the user.
+    </ResponseField>
+    <ResponseField name="stats[].user" type="string">
+      Display name of the user, resolved by joining the User collection. May be `null` if the user has been deleted.
+    </ResponseField>
+    <ResponseField name="stats[].totalOrders" type="number">
+      Total number of orders placed by this user.
+    </ResponseField>
+    <ResponseField name="stats[].totalSpent" type="number">
+      Sum of `total_price_chf` across all orders for this user, rounded to two decimal places.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning                                                |
+| ------ | ------------------------------------------------------ |
+| `401`  | Missing or invalid JWT token.                          |
+| `403`  | Authenticated user does not have admin privileges.     |
+| `500`  | Unexpected server error or aggregation pipeline error. |
+
+## Example
+
+```bash
+curl --request GET \
+  --url https://api.example.com/api/v1/order-stats \
+  --header 'Authorization: Bearer <admin_token>'
+```
+
+```json
+{
+  "stats": [
+    {
+      "userId": "64f1c2e9a1b2c3d4e5f00001",
+      "user": "Alice",
+      "totalOrders": 5,
+      "totalSpent": 47.30
+    },
+    {
+      "userId": "64f1c2e9a1b2c3d4e5f00002",
+      "user": "Bob",
+      "totalOrders": 2,
+      "totalSpent": 13.80
+    }
+  ]
+}
+```

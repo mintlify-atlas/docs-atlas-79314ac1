@@ -1,0 +1,72 @@
+---
+title: "DELETE /api/v1/products/:id — Delete a product"
+description: "Permanently delete an Ocha API product by its MongoDB ObjectId. Requires admin JWT authentication. Returns 204 No Content on success."
+---
+
+The delete product endpoint permanently removes a product from the catalogue. This action cannot be undone. Only administrators may perform deletions. On success the server returns `204 No Content` with an empty body. If the product does not exist a `404` is returned, and if the `id` is malformed a `400` is returned without querying the database.
+
+## Endpoint
+
+```
+DELETE /api/v1/products/:id
+```
+
+<Warning>
+  This endpoint requires an admin JWT and permanently deletes the product. There is no soft-delete or undo mechanism. Requests without a valid token or without admin privileges are rejected with `401` or `403` respectively.
+</Warning>
+
+## Request headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication, e.g. `Bearer <JWT>`.
+</ParamField>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The MongoDB ObjectId of the product to delete (e.g. `64f1c2e9a1b2c3d4e5f12345`).
+</ParamField>
+
+## Response
+
+**204 No Content**
+
+The product was successfully deleted. The response body is empty.
+
+## Error codes
+
+| Status | Meaning |
+|--------|---------|
+| `400`  | Invalid ID format — the supplied `id` is not a valid MongoDB ObjectId. |
+| `401`  | Unauthorized — no token or an invalid token was supplied. |
+| `403`  | Forbidden — the authenticated user does not have admin privileges. |
+| `404`  | Product not found — no product exists with the given `id`. |
+| `500`  | Internal server error — an unexpected error occurred. |
+
+## Example
+
+**Request:**
+
+```bash
+curl https://api.example.com/api/v1/products/64f1c2e9a1b2c3d4e5f12345 \
+  --request DELETE \
+  --header "Authorization: Bearer <ADMIN_JWT>"
+```
+
+A successful response returns HTTP `204` with no body.
+
+**404 response:**
+
+```json
+{
+  "message": "Product not found"
+}
+```
+
+**400 response (invalid ID):**
+
+```json
+{
+  "message": "Invalid ID format"
+}
+```

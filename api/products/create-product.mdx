@@ -1,0 +1,154 @@
+---
+title: "POST /api/v1/products — Create a new product"
+description: "Create a new product in the Ocha API catalogue. Requires admin JWT authentication. Broadcasts a WebSocket event on success."
+---
+
+The create product endpoint adds a new product to the catalogue. Only administrators may call this endpoint — a valid JWT with admin privileges must be supplied in the `Authorization` header. Upon success, the server broadcasts a `new_product` WebSocket event to all connected clients so UIs can update in real time. The `slug` field must be unique; if a product with the same slug or name already exists, the request is rejected with a `409` conflict.
+
+## Endpoint
+
+```
+POST /api/v1/products
+```
+
+<Warning>
+  This endpoint requires an admin JWT. Requests without a valid token or without admin privileges are rejected with `401` or `403` respectively.
+</Warning>
+
+## Request headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication, e.g. `Bearer <JWT>`.
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`.
+</ParamField>
+
+## Request body
+
+<ParamField body="slug" type="string" required>
+  URL-friendly unique identifier for the product. Must be unique across all products (e.g. `"matcha-latte"`).
+</ParamField>
+
+<ParamField body="name" type="string" required>
+  Display name of the product. Must be unique across all products.
+</ParamField>
+
+<ParamField body="category" type="string" required>
+  Category the product belongs to (e.g. `"Hot drinks"`).
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  Full description of the product.
+</ParamField>
+
+<ParamField body="basePriceCHF" type="number" required>
+  Base price in Swiss francs (CHF). Must be `0` or greater. The price a customer pays for a given size is `basePriceCHF` plus the relevant `extra_chf` surcharge.
+</ParamField>
+
+<ParamField body="image" type="string" required>
+  URL of the product image. Must be a valid URL string.
+</ParamField>
+
+<ParamField body="isActive" type="boolean" default="true">
+  Whether the product should be visible and available. Defaults to `true` if omitted.
+</ParamField>
+
+<ParamField body="size" type="string[]" default='["S", "M", "L"]'>
+  Available sizes for this product. Each element must be one of `"S"`, `"M"`, or `"L"`. Defaults to all three sizes if omitted.
+</ParamField>
+
+<ParamField body="extra_chf" type="object" default='{"S": 0, "M": 2, "L": 3}'>
+  Price surcharges in CHF added to `basePriceCHF` for each size.
+
+  <Expandable title="extra_chf properties">
+    <ParamField body="extra_chf.S" type="number">
+      Surcharge for size S (default `0`).
+    </ParamField>
+    <ParamField body="extra_chf.M" type="number">
+      Surcharge for size M (default `2`).
+    </ParamField>
+    <ParamField body="extra_chf.L" type="number">
+      Surcharge for size L (default `3`).
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+**201 Created**
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation, e.g. `"Product created"`.
+</ResponseField>
+
+<ResponseField name="product" type="object">
+  The newly created product document, including all stored fields and MongoDB-generated `_id`, `createdAt`, and `updatedAt` timestamps.
+</ResponseField>
+
+<Note>
+  After a successful creation, the server emits a `new_product` WebSocket event containing the full product object to all connected clients.
+</Note>
+
+## Error codes
+
+| Status | Meaning |
+|--------|---------|
+| `400`  | Missing required fields — `slug`, `name`, `category`, `description`, `basePriceCHF`, or `image` was not provided. |
+| `401`  | Unauthorized — no token or an invalid token was supplied. |
+| `403`  | Forbidden — the authenticated user does not have admin privileges. |
+| `409`  | Conflict — a product with the same `slug` or `name` already exists. |
+| `422`  | Unprocessable entity — the request body failed schema validation. |
+| `500`  | Internal server error — an unexpected error occurred. |
+
+## Example
+
+**Request:**
+
+```bash
+curl https://api.example.com/api/v1/products \
+  --request POST \
+  --header "Authorization: Bearer <ADMIN_JWT>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "slug": "matcha-latte",
+    "name": "Matcha Latte",
+    "category": "Hot drinks",
+    "description": "Delicious matcha latte with a hint of sweetness.",
+    "basePriceCHF": 5.00,
+    "image": "https://res.cloudinary.com/example/image/upload/products/matcha-latte.jpg",
+    "size": ["S", "M", "L"],
+    "extra_chf": { "S": 0, "M": 2, "L": 3 }
+  }'
+```
+
+**201 response:**
+
+```json
+{
+  "message": "Product created",
+  "product": {
+    "_id": "64f1c2e9a1b2c3d4e5f12345",
+    "slug": "matcha-latte",
+    "name": "Matcha Latte",
+    "category": "Hot drinks",
+    "description": "Delicious matcha latte with a hint of sweetness.",
+    "basePriceCHF": 5.00,
+    "isActive": true,
+    "image": "https://res.cloudinary.com/example/image/upload/products/matcha-latte.jpg",
+    "size": ["S", "M", "L"],
+    "extra_chf": { "S": 0, "M": 2, "L": 3 },
+    "createdAt": "2024-01-15T10:30:00.000Z",
+    "updatedAt": "2024-01-15T10:30:00.000Z"
+  }
+}
+```
+
+**409 response (name conflict):**
+
+```json
+{
+  "message": "Name already in use"
+}
+```

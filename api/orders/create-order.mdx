@@ -1,0 +1,142 @@
+---
+title: "POST /api/v1/orders — Create a pickup order"
+description: "Submit a new pickup order as an authenticated user. Specify a store, a scheduled pickup time, and one or more product items with size and quantity."
+---
+
+The Create Order endpoint allows an authenticated user to place a new pickup order at a specific store. The server validates the store, resolves each requested product, calculates per-item pricing — including any size-based surcharge — and stores a `total_price_chf` on the resulting order document. The response includes a fully populated order object with store and user details.
+
+<Note>
+  This endpoint requires a valid user JWT passed in the `Authorization` header. Orders are automatically associated with the authenticated user; no `user_id` field is accepted in the request body.
+</Note>
+
+## HTTP method and path
+
+```
+POST /api/v1/orders
+```
+
+## Request parameters
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for the authenticated user. Format: `Bearer <token>`.
+</ParamField>
+
+### Body
+
+<ParamField body="store_id" type="string" required>
+  MongoDB ObjectId of the store where the order will be picked up.
+</ParamField>
+
+<ParamField body="pickup" type="string" required>
+  ISO 8601 datetime string for the scheduled pickup time. Example: `2026-01-10T12:30:00Z`.
+</ParamField>
+
+<ParamField body="items" type="object[]" required>
+  Array of items to include in the order. Must contain at least one entry.
+
+  <Expandable title="item properties">
+    <ParamField body="items[].product_id" type="string" required>
+      MongoDB ObjectId of the product to order.
+    </ParamField>
+    <ParamField body="items[].size" type="string" required>
+      Product size. Accepted values: `S`, `M`, `L`.
+    </ParamField>
+    <ParamField body="items[].quantity" type="number" required>
+      Number of units to order. Minimum: `1`, maximum: `100`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response fields
+
+### 201 Created
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation. Value: `"Order successfully created"`.
+</ResponseField>
+
+<ResponseField name="order" type="object">
+  The newly created order, populated with store and user references.
+
+  <Expandable title="order properties">
+    <ResponseField name="order._id" type="string">
+      Unique MongoDB ObjectId of the order.
+    </ResponseField>
+    <ResponseField name="order.user_id" type="object">
+      Populated user object containing `email` and `display_name`.
+    </ResponseField>
+    <ResponseField name="order.store_id" type="object">
+      Populated store object.
+    </ResponseField>
+    <ResponseField name="order.status" type="string">
+      Initial order status. Always `"en préparation"` on creation.
+    </ResponseField>
+    <ResponseField name="order.pickup" type="string">
+      ISO 8601 datetime of the scheduled pickup.
+    </ResponseField>
+    <ResponseField name="order.total_price_chf" type="number">
+      Total price in Swiss francs, calculated as the sum of `(basePriceCHF + extra_chf[size]) × quantity` for each item.
+    </ResponseField>
+    <ResponseField name="order.createdAt" type="string">
+      ISO 8601 timestamp of when the order was created.
+    </ResponseField>
+    <ResponseField name="order.updatedAt" type="string">
+      ISO 8601 timestamp of the last update.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning                                                                                       |
+| ------ | --------------------------------------------------------------------------------------------- |
+| `400`  | Missing or invalid request data. Returned when `store_id`, `pickup`, or `items` are absent, or when an individual item is missing `product_id`, `size`, or `quantity`. |
+| `401`  | Missing or invalid JWT token.                                                                 |
+| `404`  | The specified store or a referenced product was not found.                                    |
+| `422`  | Mongoose validation error (e.g. invalid ObjectId format, size not in enum).                   |
+| `500`  | Unexpected server error.                                                                      |
+
+## Example
+
+```bash
+curl --request POST \
+  --url https://api.example.com/api/v1/orders \
+  --header 'Authorization: Bearer <user_token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "store_id": "64f1c2e9a1b2c3d4e5f12345",
+    "pickup": "2026-01-10T12:30:00Z",
+    "items": [
+      {
+        "product_id": "64f1c2e9a1b2c3d4e5f12346",
+        "size": "M",
+        "quantity": 2
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "message": "Order successfully created",
+  "order": {
+    "_id": "64f1c2e9a1b2c3d4e5f99999",
+    "user_id": {
+      "_id": "64f1c2e9a1b2c3d4e5f00001",
+      "email": "user@example.com",
+      "display_name": "Alice"
+    },
+    "store_id": {
+      "_id": "64f1c2e9a1b2c3d4e5f12345",
+      "name": "Ocha Lausanne"
+    },
+    "status": "en préparation",
+    "pickup": "2026-01-10T12:30:00.000Z",
+    "total_price_chf": 11.80,
+    "createdAt": "2026-01-09T08:00:00.000Z",
+    "updatedAt": "2026-01-09T08:00:00.000Z"
+  }
+}
+```

@@ -1,0 +1,105 @@
+---
+title: "GET /api/v1/users/orders — List current user's orders"
+description: "Retrieve a paginated list of all orders belonging to the authenticated user, with support for page and limit query parameters."
+---
+
+The get orders endpoint returns a paginated collection of all orders associated with the authenticated user. Results are scoped exclusively to the requesting user — no cross-user data is exposed. Use the `page` and `limit` query parameters to control the size and offset of the result set. The response includes pagination metadata alongside the orders array.
+
+<Note>
+  This endpoint requires a valid JWT token. Include it as `Authorization: Bearer <token>` in the request headers. Requests without a valid token are rejected with `401 Unauthorized`.
+</Note>
+
+**Method:** `GET` &nbsp; **Path:** `/api/v1/users/orders`
+
+## Query parameters
+
+<ParamField query="page" type="number" default="1">
+  The page number to retrieve. Starts at `1`. Defaults to `1` if omitted.
+</ParamField>
+
+<ParamField query="limit" type="number" default="10">
+  The number of orders to return per page. Defaults to `10` if omitted.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter orders by status. Accepted values: `"en préparation"`, `"prête"`, `"récupérée"`. Omit to return all statuses.
+</ParamField>
+
+<ParamField query="store_id" type="string">
+  Filter orders by store. Pass a MongoDB ObjectId to return only orders placed at that store.
+</ParamField>
+
+## Response — 200 OK
+
+<ResponseField name="page" type="number">
+  The current page number returned in this response.
+</ResponseField>
+
+<ResponseField name="totalPages" type="number">
+  The total number of pages available given the current `limit`.
+</ResponseField>
+
+<ResponseField name="totalOrders" type="number">
+  The total number of orders belonging to the authenticated user across all pages.
+</ResponseField>
+
+<ResponseField name="orders" type="object[]">
+  An array of order objects for the current page. The array is empty when no orders exist or the requested page exceeds the total.
+
+  <Expandable title="order object">
+    <ResponseField name="_id" type="string">
+      The unique MongoDB identifier for the order.
+    </ResponseField>
+    <ResponseField name="store_id" type="object">
+      Populated store object for the store where the order was placed.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Current order status: `"en préparation"`, `"prête"`, or `"récupérée"`.
+    </ResponseField>
+    <ResponseField name="pickup" type="string">
+      ISO 8601 datetime of the scheduled pickup.
+    </ResponseField>
+    <ResponseField name="total_price_chf" type="number">
+      Total order price in Swiss francs.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 timestamp of when the order was placed.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning | Cause |
+|--------|---------|-------|
+| `401 Unauthorized` | Missing or invalid token | No `Authorization` header was sent, or the token is expired or malformed |
+
+## Example
+
+```bash
+curl --request GET \
+  --url 'https://api.example.com/api/v1/users/orders?page=1&limit=10' \
+  --header 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+```
+
+```json
+{
+  "message": "Your order history",
+  "page": 1,
+  "totalPages": 4,
+  "totalOrders": 37,
+  "orders": [
+    {
+      "_id": "6642f1a2c3d4e5f6a7b8c9d1",
+      "store_id": {
+        "_id": "64f1c2e9a1b2c3d4e5f12345",
+        "name": "Ocha Lausanne"
+      },
+      "status": "récupérée",
+      "pickup": "2026-01-10T12:30:00.000Z",
+      "total_price_chf": 14.50,
+      "createdAt": "2026-01-09T08:00:00.000Z"
+    }
+  ]
+}
+```

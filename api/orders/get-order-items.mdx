@@ -1,0 +1,119 @@
+---
+title: "GET /api/v1/orders/:id/items — List order items"
+description: "Retrieve all items in a specific order. Returns product snapshots with size, quantity, and pricing details captured at the time the order was placed."
+---
+
+The Get Order Items endpoint retrieves every `OrderItem` document associated with the specified order. Each item captures a snapshot of the product at the time the order was placed — including `product_name`, `base_price_chf`, any size-based `extra_chf`, and the computed `final_price_chf`. The `product_id` field is populated with the full product document.
+
+<Note>
+  This endpoint requires a valid user JWT passed in the `Authorization` header.
+</Note>
+
+## HTTP method and path
+
+```
+GET /api/v1/orders/:id/items
+```
+
+## Request parameters
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for the authenticated user. Format: `Bearer <token>`.
+</ParamField>
+
+### Path
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the order whose items you want to retrieve.
+</ParamField>
+
+## Response fields
+
+### 200 OK
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation. Value: `"List of items in the order"`.
+</ResponseField>
+
+<ResponseField name="items" type="object[]">
+  Array of order item documents. Empty array if the order has no items.
+
+  <Expandable title="item properties">
+    <ResponseField name="items[]._id" type="string">
+      Unique MongoDB ObjectId of the order item.
+    </ResponseField>
+    <ResponseField name="items[].order_id" type="string">
+      ObjectId of the parent order.
+    </ResponseField>
+    <ResponseField name="items[].product_id" type="object">
+      Populated product document for this item.
+    </ResponseField>
+    <ResponseField name="items[].product_name" type="string">
+      Snapshot of the product name at the time the order was placed.
+    </ResponseField>
+    <ResponseField name="items[].size" type="string">
+      Selected product size. One of `"S"`, `"M"`, `"L"`.
+    </ResponseField>
+    <ResponseField name="items[].quantity" type="number">
+      Number of units ordered.
+    </ResponseField>
+    <ResponseField name="items[].base_price_chf" type="number">
+      Base product price in Swiss francs at the time of order.
+    </ResponseField>
+    <ResponseField name="items[].extra_chf" type="number">
+      Size-based price surcharge in Swiss francs. `0` when no surcharge applies.
+    </ResponseField>
+    <ResponseField name="items[].final_price_chf" type="number">
+      Unit price after applying the size surcharge: `base_price_chf + extra_chf`.
+    </ResponseField>
+    <ResponseField name="items[].createdAt" type="string">
+      ISO 8601 timestamp of when the item was created.
+    </ResponseField>
+    <ResponseField name="items[].updatedAt" type="string">
+      ISO 8601 timestamp of the last modification.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning                                            |
+| ------ | -------------------------------------------------- |
+| `400`  | The provided `id` is not a valid MongoDB ObjectId. |
+| `401`  | Missing or invalid JWT token.                      |
+| `404`  | No order exists with the given `id`.               |
+| `500`  | Unexpected server error.                           |
+
+## Example
+
+```bash
+curl --request GET \
+  --url https://api.example.com/api/v1/orders/64f1c2e9a1b2c3d4e5f99999/items \
+  --header 'Authorization: Bearer <user_token>'
+```
+
+```json
+{
+  "message": "List of items in the order",
+  "items": [
+    {
+      "_id": "64f1c2e9a1b2c3d4e5faaa01",
+      "order_id": "64f1c2e9a1b2c3d4e5f99999",
+      "product_id": {
+        "_id": "64f1c2e9a1b2c3d4e5f12346",
+        "name": "Matcha Latte"
+      },
+      "product_name": "Matcha Latte",
+      "size": "M",
+      "quantity": 2,
+      "base_price_chf": 5.50,
+      "extra_chf": 0.40,
+      "final_price_chf": 5.90,
+      "createdAt": "2026-01-09T08:00:00.000Z",
+      "updatedAt": "2026-01-09T08:00:00.000Z"
+    }
+  ]
+}
+```

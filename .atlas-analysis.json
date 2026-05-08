@@ -1,0 +1,128 @@
+{
+  "projectType": "api-service",
+  "projectName": "Ocha API",
+  "projectDescription": "A REST API for the Ocha matcha shop chain, built with Express.js and MongoDB, providing user authentication, product management, store management, and order management.",
+  "theme": "luma",
+  "primaryColor": "#3D7A5F",
+  "lightColor": "#E8F4EE",
+  "darkColor": "#1A3D2F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/filtering-pagination",
+              "guides/websockets",
+              "guides/image-upload",
+              "guides/roles-permissions"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/data-models",
+              "reference/error-codes",
+              "reference/environment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/auth/register",
+              "api/auth/login"
+            ]
+          },
+          {
+            "group": "Users",
+            "pages": [
+              "api/users/get-profile",
+              "api/users/get-orders"
+            ]
+          },
+          {
+            "group": "Products",
+            "pages": [
+              "api/products/list-products",
+              "api/products/get-product",
+              "api/products/create-product",
+              "api/products/update-product",
+              "api/products/delete-product",
+              "api/products/upload-image"
+            ]
+          },
+          {
+            "group": "Stores",
+            "pages": [
+              "api/stores/list-stores",
+              "api/stores/get-store",
+              "api/stores/create-store",
+              "api/stores/update-store",
+              "api/stores/delete-store"
+            ]
+          },
+          {
+            "group": "Orders",
+            "pages": [
+              "api/orders/create-order",
+              "api/orders/get-order",
+              "api/orders/update-order",
+              "api/orders/delete-order",
+              "api/orders/get-order-items",
+              "api/orders/get-order-stats"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "JWT-based authentication with user and admin roles",
+    "Full CRUD for products, stores, and orders",
+    "Geolocation-based store search using MongoDB 2dsphere index",
+    "Real-time WebSocket broadcasts on new product creation",
+    "Cloudinary integration for product image uploads",
+    "Pagination and filtering for products and stores",
+    "Order statistics aggregation pipeline for admins",
+    "Password hashing with bcrypt"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/auth — Register a new user",
+    "POST /api/v1/auth/login — Login and get JWT token",
+    "GET /api/v1/users — Get authenticated user profile",
+    "GET /api/v1/users/orders — Get user order history",
+    "GET /api/v1/products — List products (with pagination and active filter)",
+    "GET /api/v1/products/:id — Get product by ID",
+    "POST /api/v1/products — Create product (admin)",
+    "PATCH /api/v1/products/:id — Update product (admin)",
+    "DELETE /api/v1/products/:id — Delete product (admin)",
+    "PUT /api/v1/products/:id/image — Upload product image (admin)",
+    "GET /api/v1/stores — List stores (with pagination and geolocation)",
+    "GET /api/v1/stores/:id — Get store by ID",
+    "POST /api/v1/stores — Create store (admin)",
+    "PATCH /api/v1/stores/:id — Update store (admin)",
+    "DELETE /api/v1/stores/:id — Delete store (admin)",
+    "POST /api/v1/orders — Create order (authenticated user)",
+    "GET /api/v1/orders/:id — Get order by ID",
+    "PATCH /api/v1/orders/:id — Update order status (admin)",
+    "DELETE /api/v1/orders/:id — Delete order",
+    "GET /api/v1/orders/:id/items — Get order items",
+    "GET /api/v1/order-stats — Get order statistics (admin)",
+    "GET /api/v1/health — Health check"
+  ]
+}

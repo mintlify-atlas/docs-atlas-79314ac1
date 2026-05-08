@@ -1,133 +1,65 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "Ocha API: REST backend for a matcha shop chain"
+description: "Ocha API is a Node.js/Express REST API with MongoDB backing user auth, products, stores, and orders for the Ocha matcha shop chain."
 ---
 
-## Setting up
+Ocha API is the backend service powering the Ocha matcha shop application. Built with Express.js and MongoDB, it exposes a versioned REST API at `/api/v1` providing full management of users, products, stores, and orders — with JWT-based authentication, role-based access control, real-time WebSocket notifications, and Cloudinary image uploads.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Make your first API call in minutes — register, authenticate, and start fetching products.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Authentication" icon="lock" href="/authentication">
+    Learn how to register, log in, and pass JWT tokens to protected endpoints.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="API Reference" icon="code" href="/api/auth/register">
+    Full reference for every endpoint: parameters, request bodies, and response shapes.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Guides" icon="book" href="/guides/filtering-pagination">
+    Explore pagination, geolocation search, WebSockets, image uploads, and more.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Key features
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="JWT authentication" icon="shield-check">
+    Secure token-based auth with `user` and `admin` roles. Tokens are valid for 7 days.
+  </Card>
+  <Card title="Product & store CRUD" icon="store">
+    Full create, read, update, delete for products and stores, including image management via Cloudinary.
+  </Card>
+  <Card title="Order management" icon="bag-shopping">
+    Users can place orders; admins update order status through a defined lifecycle.
+  </Card>
+  <Card title="Geolocation search" icon="location-dot">
+    Find stores near a coordinate using MongoDB's 2dsphere index with configurable radius.
+  </Card>
+  <Card title="Real-time WebSockets" icon="bolt">
+    Subscribe to live broadcasts when new products are added to the catalog.
+  </Card>
+  <Card title="Pagination & filtering" icon="filter">
+    All list endpoints support page/limit pagination. Products support active filtering.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started
 
-## Make your content agent ready
+<Steps>
+  <Step title="Register an account">
+    Send a `POST /api/v1/auth` request with your email, display name, and password to create a user account and receive a JWT token.
+  </Step>
+  <Step title="Authenticate requests">
+    Include your token in every request using the `Authorization: Bearer <token>` header to access protected endpoints.
+  </Step>
+  <Step title="Explore the catalog">
+    Call `GET /api/v1/products` to list available matcha products, or `GET /api/v1/stores` to find store locations near you.
+  </Step>
+  <Step title="Place an order">
+    Use `POST /api/v1/orders` with a store ID, pickup time, and list of items to create your order.
+  </Step>
+</Steps>
 
-Make your docs work for humans and AI agents alike.
-
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  The API base URL is `http://localhost:5001` when running locally. All endpoints are prefixed with `/api/v1`.
+</Note>

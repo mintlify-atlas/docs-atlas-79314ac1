@@ -1,0 +1,58 @@
+---
+title: 'Ocha API: REST Backend for Matcha Shop Management'
+description: 'Ocha API is an Express.js REST backend powering the Ocha matcha shop chain. Manage users, products, stores, and orders with JWT authentication.'
+---
+
+Ocha API is the REST backend that powers Ocha, a fictitious matcha shop chain. It provides endpoints for managing users, products, stores, and orders, with role-based access control for both regular customers and administrators. The API is built with Node.js and Express.js, stores data in MongoDB via Mongoose, and uses JWT tokens for authentication.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Runtime | Node.js 18+ with Express.js |
+| Database | MongoDB with Mongoose ODM |
+| Authentication | JSON Web Tokens (JWT) |
+| Password hashing | bcrypt |
+| Image storage | Cloudinary |
+| Real-time | WebSockets (`ws` library) |
+| Documentation | OpenAPI (Swagger) |
+
+## Resources
+
+The API exposes four main resource types:
+
+- **Users** — account registration, profile retrieval, and order history
+- **Products** — full CRUD with image upload and real-time broadcast on creation
+- **Stores** — full CRUD with geolocation filtering
+- **Orders** — order creation, status updates, item retrieval, and aggregated stats
+
+## Roles
+
+All new accounts are created with the `user` role. The `admin` role unlocks additional write operations such as creating products and stores, deleting resources, and accessing order statistics. Role assignment is managed directly in the database.
+
+## Base URL
+
+```
+http://localhost:5001/api/v1
+```
+
+## API documentation
+
+Interactive Swagger UI is available at `http://localhost:5001/api/v1/api-docs` once the server is running.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Clone the repo, configure environment variables, and make your first request in minutes.
+  </Card>
+  <Card title="Authentication" icon="lock" href="/authentication">
+    Understand JWT tokens, registration, login, and how to pass credentials to protected routes.
+  </Card>
+  <Card title="Register a user" icon="user-plus" href="/api/auth/register">
+    Full reference for the POST /api/v1/auth endpoint with request and response schemas.
+  </Card>
+  <Card title="Filtering and pagination" icon="filter" href="/guides/filtering-pagination">
+    Learn how to filter products by status, paginate results, and query stores by location.
+  </Card>
+</CardGroup>

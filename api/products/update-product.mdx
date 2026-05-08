@@ -1,0 +1,146 @@
+---
+title: "PATCH /api/v1/products/:id — Update a product"
+description: "Partially update an existing Ocha API product by ID. All body fields are optional. Requires admin JWT authentication."
+---
+
+The update product endpoint allows administrators to modify any combination of fields on an existing product. Only the fields present in the request body are changed — omitted fields retain their current values. If you need to rename a product, bear in mind that both `name` and `slug` must remain unique across the catalogue; a `409` is returned if either value conflicts with an existing product.
+
+## Endpoint
+
+```
+PATCH /api/v1/products/:id
+```
+
+<Warning>
+  This endpoint requires an admin JWT. Requests without a valid token or without admin privileges are rejected with `401` or `403` respectively.
+</Warning>
+
+## Request headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication, e.g. `Bearer <JWT>`.
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`.
+</ParamField>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  The MongoDB ObjectId of the product to update (e.g. `64f1c2e9a1b2c3d4e5f12345`).
+</ParamField>
+
+## Request body
+
+All body fields are optional. Supply only the fields you want to change.
+
+<ParamField body="slug" type="string">
+  New URL-friendly identifier. Must be unique across all products.
+</ParamField>
+
+<ParamField body="name" type="string">
+  New display name. Must be unique across all products.
+</ParamField>
+
+<ParamField body="category" type="string">
+  New category for the product.
+</ParamField>
+
+<ParamField body="description" type="string">
+  New description text.
+</ParamField>
+
+<ParamField body="basePriceCHF" type="number">
+  New base price in CHF. Must be `0` or greater.
+</ParamField>
+
+<ParamField body="isActive" type="boolean">
+  Set to `false` to deactivate the product, or `true` to reactivate it.
+</ParamField>
+
+<ParamField body="image" type="string">
+  New image URL for the product.
+</ParamField>
+
+<ParamField body="size" type="string[]">
+  Replacement size array. Each element must be one of `"S"`, `"M"`, or `"L"`.
+</ParamField>
+
+<ParamField body="extra_chf" type="object">
+  Replacement price surcharges. Replaces the entire `extra_chf` object.
+
+  <Expandable title="extra_chf properties">
+    <ParamField body="extra_chf.S" type="number">
+      Surcharge for size S.
+    </ParamField>
+    <ParamField body="extra_chf.M" type="number">
+      Surcharge for size M.
+    </ParamField>
+    <ParamField body="extra_chf.L" type="number">
+      Surcharge for size L.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+**200 OK**
+
+<ResponseField name="message" type="string">
+  A human-readable confirmation, e.g. `"Product updated"`.
+</ResponseField>
+
+<ResponseField name="product" type="object">
+  The full updated product document reflecting all changes.
+</ResponseField>
+
+## Error codes
+
+| Status | Meaning |
+|--------|---------|
+| `400`  | Invalid ID format — the supplied `id` is not a valid MongoDB ObjectId. |
+| `401`  | Unauthorized — no token or an invalid token was supplied. |
+| `403`  | Forbidden — the authenticated user does not have admin privileges. |
+| `404`  | Product not found — no product exists with the given `id`. |
+| `409`  | Conflict — the new `name` or `slug` is already in use by another product. |
+| `422`  | Unprocessable entity — the request body failed schema validation. |
+| `500`  | Internal server error — an unexpected error occurred. |
+
+## Example
+
+**Request:**
+
+```bash
+curl https://api.example.com/api/v1/products/64f1c2e9a1b2c3d4e5f12345 \
+  --request PATCH \
+  --header "Authorization: Bearer <ADMIN_JWT>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "Caramel Matcha Latte",
+    "basePriceCHF": 6.50,
+    "description": "Matcha latte with a rich caramel syrup."
+  }'
+```
+
+**200 response:**
+
+```json
+{
+  "message": "Product updated",
+  "product": {
+    "_id": "64f1c2e9a1b2c3d4e5f12345",
+    "slug": "matcha-latte",
+    "name": "Caramel Matcha Latte",
+    "category": "Hot drinks",
+    "description": "Matcha latte with a rich caramel syrup.",
+    "basePriceCHF": 6.50,
+    "isActive": true,
+    "image": "https://res.cloudinary.com/example/image/upload/products/matcha-latte.jpg",
+    "size": ["S", "M", "L"],
+    "extra_chf": { "S": 0, "M": 2, "L": 3 },
+    "createdAt": "2024-01-15T10:30:00.000Z",
+    "updatedAt": "2024-04-01T09:15:00.000Z"
+  }
+}
+```
